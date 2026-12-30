@@ -3,7 +3,7 @@
   'use strict';
   var $ = function (s, g) { return (g || document).querySelector(s); };
   var $$ = function (s, g) { return Array.prototype.slice.call((g || document).querySelectorAll(s)); };
-  var D = null, dangVe = '', PHIEN_BAN = '1.1';
+  var D = null, dangVe = '', PHIEN_BAN = '1.2';
 
   var VAI = [
     ['chibo', 'Chi ủy, chi bộ'], ['danguy', 'Đảng ủy trực thuộc'], ['dangvien', 'Đảng viên'], ['quanchung', 'Người vào Đảng'],
@@ -51,6 +51,10 @@
       n.moc.forEach(function (x) { them('moc', ngay(x.d) + ' – ' + x.nd, '', 1); });
       n.luuY.forEach(function (x) { them('luu-y', x, '', 1); });
       n.hoiDap.forEach(function (x) { them('hoi-dap', x.h, x.d, 3); });
+      var cd = chuyenDe(n); if (!cd) return;
+      hoiDapThem(n, cd).forEach(function (x) { them('hoi-dap', x.h, boThe(x.d), 3); });
+      cd.muc.forEach(function (m) { them(m.ma, m.ten, boThe(m.html), 4); (m.khoi || []).forEach(function (k) { them(k.ma, k.ten, boThe(k.html), 2); }); });
+      Object.keys(cd.them).forEach(function (m) { cd.them[m].forEach(function (k) { them(k.ma, k.ten, boThe(k.html), 2); }); });
     });
     D.vanban.forEach(function (v) { ds.push({ lk: '#/van-ban/' + encodeURIComponent(v.id), nv: 'Văn bản', tieuDe: v.loai + ' số ' + v.so + ' ngày ' + ngay(v.ngay), chu: v.ty, kr: '', k: boDau(v.loai + ' ' + v.so + ' ' + ngay(v.ngay) + ' ' + v.ty), kt: boDau(v.so + ' ' + v.ty), diem: 2 }); });
     D.chiMuc = ds;
@@ -91,6 +95,7 @@
       (sap.length ? '<aside class="md-moc" aria-labelledby="h-moc"><h2 id="h-moc">Mốc thời gian sắp tới</h2><ul class="sap">' + sap.map(function (m) { return '<li><a href="' + lkNV(m.n.id, 'moc') + '"><span class="sap-d">' + ngay(m.d) + '</span><span class="sap-con">' + chuCon(m.d) + '</span><span class="sap-nd">' + h(m.nd) + '</span></a></li>'; }).join('') + '</ul></aside>' : '') + '</div></section>' +
       '<div class="khung">' +
       '<section class="khoi" aria-labelledby="h-vai"><h2 id="h-vai">Xem việc theo chức trách</h2><ul class="o-vai">' + VAI.filter(function (v) { return demVai(v[0]); }).map(function (v) { return '<li><a href="#/chuc-trach/' + v[0] + '">' + h(v[1]) + MUI + '</a></li>'; }).join('') + '</ul></section>' +
+      veCongCu() +
       '<section class="khoi" aria-labelledby="h-ml"><h2 id="h-ml">Hướng dẫn theo nghiệp vụ</h2>' + mucLuc + '</section>' +
       (vbMoi.length ? '<section class="khoi" aria-labelledby="h-vb"><div class="dau-khoi"><h2 id="h-vb">Văn bản mới</h2><a href="#/van-ban">Xem tất cả văn bản</a></div><table class="bang"><thead><tr><th>Số, ký hiệu</th><th>Ngày</th><th>Trích yếu</th></tr></thead><tbody>' + vbMoi.map(function (v) {
         return '<tr><td class="c-so"><a href="#/van-ban/' + h(v.id) + '"><b>' + h(v.so) + '</b></a><small>' + h(v.loai) + ', ' + h(v.cq) + '</small></td><td class="c-ng">' + ngay(v.ngay) + '</td><td>' + h(v.ty) + '</td></tr>';
@@ -98,32 +103,59 @@
   }
   function demVai(v) { var c = 0; D.nghiepvu.forEach(function (n) { n.buoc.forEach(function (b) { if ((b.ai || []).indexOf(v) >= 0) c++; }); }); return c; }
 
+  /* ---------- Phần chuyên đề: công cụ, nội dung chi tiết kèm theo một số bài ---------- */
+  function chuyenDe(n) { return window.CONG_CU && window.CHUYEN_DE ? window.CHUYEN_DE[n.id] : null; }
+  function boThe(s) { return String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace(/ ([,.;:)])/g, '$1').trim(); }
+  /* Câu hỏi đã có trong cơ sở dữ liệu thì không nhắc lại. */
+  function hoiDapThem(n, cd) { var gon = function (s) { return boDau(s).replace(/[^a-z0-9 ]/g, '').trim(); }, da = n.hoiDap.map(function (x) { return gon(x.h); }); return cd.hoiDap.filter(function (x) { var k = gon(x.h); return !da.some(function (d) { return d && k.indexOf(d) === 0; }); }); }
+  function khoiMo(ds) { return ds && ds.length ? '<div class="hd mo-ds">' + ds.map(function (k) { return '<details id="m-' + k.ma + '"><summary>' + h(k.ten) + '</summary><div class="nd">' + k.html + '</div></details>'; }).join('') + '</div>' : ''; }
+  var CONG_CU_CHU = [
+    ['danh-gia-hang-quy', 'kpi', 'Tính điểm KPI hằng quý', 'Nhập nhiệm vụ, tự ra điểm và mức xếp loại theo điểm'],
+    ['kiem-diem-cuoi-nam', 'tu-xep-loai', 'Tự xác định mức xếp loại năm', 'Dùng cho cá nhân và chi bộ'],
+    ['kiem-diem-cuoi-nam', 'chon-mau', 'Chọn mẫu bản kiểm điểm', 'Chọn đối tượng để biết mẫu phải lập'],
+    ['kiem-diem-cuoi-nam', 'tu-kiem-tra', 'Tự kiểm tra hồ sơ cuối năm', 'Đánh dấu từng mục trước khi nộp'],
+    ['danh-gia-hang-quy', 'tu-kiem-tra', 'Tự kiểm tra hồ sơ quý', 'Hồ sơ đầu quý và cuối quý'],
+    ['kiem-diem-cuoi-nam', 'xem-nhanh', 'Video, infographic', 'Kiểm điểm, xếp loại năm 2026 trong 3 phút']
+  ];
+  function veCongCu() {
+    var ds = CONG_CU_CHU.filter(function (c) { var n = tim1(c[0]); return n && chuyenDe(n); });
+    return ds.length ? '<section class="khoi" aria-labelledby="h-cc"><h2 id="h-cc">Công cụ</h2><ul class="o-vai o-cc">' + ds.map(function (c) { return '<li><a href="' + lkNV(c[0], c[1]) + '"><span><b>' + h(c[2]) + '</b><small>' + h(c[3]) + '</small></span>' + MUI + '</a></li>'; }).join('') + '</ul></section>' : '';
+  }
+
   /* ---------- Trang nghiệp vụ ---------- */
   function dsHoSoDaCo(id) { try { return JSON.parse(localStorage.getItem('hdnv_hs_' + id) || '[]'); } catch (e) { return []; } }
   function veNghiepVu(n, xemThu) {
     var vb = D.vanban.filter(function (v) { return v.nv.indexOf(n.id) >= 0; }), da = xemThu ? [] : dsHoSoDaCo(n.id);
-    var muc = [['buoc', 'Các bước', n.buoc.length], ['ho-so', 'Hồ sơ, biểu mẫu', n.hoSo.length], ['moc', 'Mốc thời gian', n.moc.length], ['luu-y', 'Lưu ý', n.luuY.length], ['hoi-dap', 'Hỏi đáp', n.hoiDap.length], ['van-ban', 'Văn bản', vb.length + n.canCu.length]].filter(function (m) { return m[2]; });
-    var i = D.nghiepvu.findIndex(function (x) { return x.id === n.id; }), tr = D.nghiepvu[i - 1], sau = D.nghiepvu[i + 1];
-    var nhomHS = {}; n.hoSo.forEach(function (x) { nhomHS[x.gc || ''] = 1; });
+    var cd = xemThu ? null : chuyenDe(n), them = cd ? cd.them : {}, hdThem = cd ? hoiDapThem(n, cd) : [];
+    var i = D.nghiepvu.findIndex(function (x) { return x.id === n.id; }), tr = D.nghiepvu[i - 1], sau = D.nghiepvu[i + 1], phan = [];
+    /* Mỗi phần: mã, tên ở thanh bên, tiêu đề, nội dung. */
+    function dat(ma, nhan, ten, nd) { if (nd) phan.push([ma, nhan, ten, nd]); }
+    dat('buoc', 'Các bước', 'Các bước thực hiện', n.buoc.length ? '<ol class="buoc">' + n.buoc.map(function (b) {
+      return '<li><h3>' + h(b.t) + '</h3><div class="buoc-nd">' + doan(b.nd) + '</div><p class="buoc-ai">' + ((b.ai || []).length ? '<span><i>Thực hiện</i>' + chipVai(b.ai) + '</span>' : '') + (b.han ? '<span><i>Thời hạn</i><b class="han">' + h(b.han) + '</b></span>' : '') + '</p></li>';
+    }).join('') + '</ol>' : '');
+    /* Bài có bảng tự kiểm tra riêng thì danh sách này chỉ để xem, không đánh dấu hai nơi. */
+    dat('ho-so', 'Hồ sơ, biểu mẫu', 'Hồ sơ, biểu mẫu', (!n.hoSo.length ? '' : cd ? '<ul class="hs hs-xem">' + n.hoSo.map(function (x) { return '<li><b>' + h(x.t) + '</b>' + (x.gc ? '<small>' + h(x.gc) + '</small>' : '') + '</li>'; }).join('') + '</ul>'
+      : '<p class="nhat khong-in">Đánh dấu mục đã chuẩn bị. Trình duyệt trên máy này tự ghi nhớ, không gửi đi đâu.</p><ul class="hs" data-id="' + h(n.id) + '">' + n.hoSo.map(function (x) {
+        return '<li><label><input type="checkbox" value="' + h(x.t) + '"' + (da.indexOf(x.t) >= 0 ? ' checked' : '') + '><span><b>' + h(x.t) + '</b>' + (x.gc ? '<small>' + h(x.gc) + '</small>' : '') + '</span></label></li>';
+      }).join('') + '</ul><p class="hs-dem khong-in" id="hs-dem"></p>') + khoiMo(them['ho-so']));
+    dat('moc', 'Mốc thời gian', 'Mốc thời gian', (n.moc.length ? '<ul class="moc">' + n.moc.map(function (m) { var q = conNgay(m.d) < 0; return '<li class="' + (q ? 'qua' : 'toi') + '"><span class="moc-d">' + ngay(m.d) + '</span><span class="moc-nd">' + h(m.nd) + '</span><span class="moc-con">' + chuCon(m.d) + '</span></li>'; }).join('') + '</ul>' : '') + khoiMo(them.moc));
+    dat('luu-y', 'Lưu ý', 'Lưu ý', (n.luuY.length ? '<ul class="ly">' + n.luuY.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' : '') + khoiMo(them['luu-y']));
+    dat('hoi-dap', 'Hỏi đáp', 'Hỏi đáp', n.hoiDap.length + hdThem.length ? (n.hoiDap.length + hdThem.length > 8 ? '<label class="loc-hd khong-in"><span class="an-chu">Tìm trong phần hỏi đáp</span>' + KINH + '<input id="loc-hd" type="search" autocomplete="off" placeholder="Tìm câu hỏi"></label><p class="nhat hd-dem khong-in" role="status"></p>' : '') +
+      '<div class="hd">' + n.hoiDap.map(function (x) { return '<details><summary>' + h(x.h) + '</summary><div>' + doan(x.d) + '</div></details>'; }).join('') + hdThem.map(function (x) { return '<details><summary>' + x.h + '</summary><div class="nd"><p>' + x.d + '</p></div></details>'; }).join('') + '</div>' : '');
+    dat('van-ban', 'Văn bản', 'Văn bản', (vb.length ? '<h3 class="nho">Văn bản của Đảng bộ xã</h3><ul class="vb-ds">' + vb.map(function (v) { return '<li><a href="#/van-ban/' + h(v.id) + '">' + h(v.loai) + ' số ' + h(v.so) + '</a> ngày ' + ngay(v.ngay) + '<span>' + h(v.ty) + '</span></li>'; }).join('') + '</ul>' : '') +
+      (n.canCu.length ? '<h3 class="nho">Văn bản của cấp trên</h3><ul class="vb-ds">' + n.canCu.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' : '') + khoiMo(them['van-ban']));
+    if (cd) cd.muc.forEach(function (m) {
+      var vt = phan.findIndex(function (p) { return p[0] === m.sau; });
+      phan.splice(vt < 0 ? phan.length : vt + 1, 0, [m.ma, m.nhan, m.ten, (m.html || '') + (m.cc ? window.CONG_CU.KHUNG[m.cc](n.id, cd) : '') + khoiMo(m.khoi), m.cc === 'xemNhanh' || m.cc === 'xepLoai' || !(m.cc || m.html)]);
+    });
     return '<article class="khung bai"><header class="bai-dau">' + (xemThu ? '' : '<div class="duong"><a href="#/">Trang chủ</a><span aria-hidden="true">/</span><span>' + h(n.nhom) + '</span><span class="bai-nut"><button type="button" class="nut nut-nho" data-viec="in" title="In hướng dẫn">' + IN + '<span>In hướng dẫn</span></button><button type="button" class="nut nut-nho" data-viec="chep" title="Chép đường dẫn">' + CHEP + '<span>Chép đường dẫn</span></button></span></div>') +
       '<h1 tabindex="-1">' + h(n.ten) + '</h1><p class="mo-ta">' + h(n.tomTat) + '</p>' +
       '<dl class="tt"><div><dt>Áp dụng đối với</dt><dd>' + h(n.apDung) + '</dd></div><div><dt>Triển khai từ</dt><dd>' + ngay(n.tuNgay) + '</dd></div>' + (n.capNhat ? '<div><dt>Cập nhật</dt><dd>' + ngayCua(n.capNhat) + '</dd></div>' : '') + '</dl></header>' +
-      '<div class="bai-than"><nav class="muc" aria-label="Các phần của bài">' + muc.map(function (m) { return '<a href="' + lkNV(n.id, m[0]) + '" data-muc="' + m[0] + '">' + m[1] + '</a>'; }).join('') +
-      '</nav><div class="bai-nd">' +
-      (n.buoc.length ? '<section id="m-buoc"><h2>Các bước thực hiện</h2><ol class="buoc">' + n.buoc.map(function (b) {
-        return '<li><h3>' + h(b.t) + '</h3><div class="buoc-nd">' + doan(b.nd) + '</div><p class="buoc-ai">' + ((b.ai || []).length ? '<span><i>Thực hiện</i>' + chipVai(b.ai) + '</span>' : '') + (b.han ? '<span><i>Thời hạn</i><b class="han">' + h(b.han) + '</b></span>' : '') + '</p></li>';
-      }).join('') + '</ol></section>' : '') +
-      (n.hoSo.length ? '<section id="m-ho-so"><h2>Hồ sơ, biểu mẫu</h2><p class="nhat khong-in">Đánh dấu mục đã chuẩn bị. Trình duyệt trên máy này tự ghi nhớ, không gửi đi đâu.</p><ul class="hs" data-id="' + h(n.id) + '">' + n.hoSo.map(function (x, j) {
-        return '<li><label><input type="checkbox" value="' + h(x.t) + '"' + (da.indexOf(x.t) >= 0 ? ' checked' : '') + '><span><b>' + h(x.t) + '</b>' + (x.gc ? '<small>' + h(x.gc) + '</small>' : '') + '</span></label></li>';
-      }).join('') + '</ul><p class="hs-dem khong-in" id="hs-dem"></p></section>' : '') +
-      (n.moc.length ? '<section id="m-moc"><h2>Mốc thời gian</h2><ul class="moc">' + n.moc.map(function (m) { var q = conNgay(m.d) < 0; return '<li class="' + (q ? 'qua' : 'toi') + '"><span class="moc-d">' + ngay(m.d) + '</span><span class="moc-nd">' + h(m.nd) + '</span><span class="moc-con">' + chuCon(m.d) + '</span></li>'; }).join('') + '</ul></section>' : '') +
-      (n.luuY.length ? '<section id="m-luu-y"><h2>Lưu ý</h2><ul class="ly">' + n.luuY.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul></section>' : '') +
-      (n.hoiDap.length ? '<section id="m-hoi-dap"><h2>Hỏi đáp</h2><div class="hd">' + n.hoiDap.map(function (x) { return '<details><summary>' + h(x.h) + '</summary><div>' + doan(x.d) + '</div></details>'; }).join('') + '</div></section>' : '') +
-      (vb.length || n.canCu.length ? '<section id="m-van-ban"><h2>Văn bản</h2>' + (vb.length ? '<h3 class="nho">Văn bản của Đảng bộ xã</h3><ul class="vb-ds">' + vb.map(function (v) { return '<li><a href="#/van-ban/' + h(v.id) + '">' + h(v.loai) + ' số ' + h(v.so) + '</a> ngày ' + ngay(v.ngay) + '<span>' + h(v.ty) + '</span></li>'; }).join('') + '</ul>' : '') +
-        (n.canCu.length ? '<h3 class="nho">Văn bản của cấp trên</h3><ul class="vb-ds">' + n.canCu.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' : '') + '</section>' : '') +
+      '<div class="bai-than"><nav class="muc" aria-label="Các phần của bài">' + phan.map(function (p) { return '<a href="' + lkNV(n.id, p[0]) + '" data-muc="' + p[0] + '">' + p[1] + '</a>'; }).join('') + '</nav><div class="bai-nd">' +
+      (cd && cd.chu ? '<p class="chu-y">' + h(cd.chu) + '</p>' : '') + phan.map(function (p) { return '<section id="m-' + p[0] + '"' + (p[4] ? ' class="chi-mo"' : '') + '><h2>' + p[2] + '</h2>' + p[3] + '</section>'; }).join('') +
       '</div></div>' + (xemThu ? '' : '<nav class="truoc-sau" aria-label="Nghiệp vụ khác">' + (tr ? '<a href="' + lkNV(tr.id) + '"><small>Nghiệp vụ trước</small>' + h(tr.ten) + '</a>' : '<span></span>') + (sau ? '<a class="phai" href="' + lkNV(sau.id) + '"><small>Nghiệp vụ tiếp theo</small>' + h(sau.ten) + '</a>' : '<span></span>') + '</nav>') + '</article>';
   }
-  function demHS() { var g = $('.hs'); if (!g) return; var a = $$('input', g), c = a.filter(function (x) { return x.checked; }).length; $('#hs-dem').textContent = 'Đã chuẩn bị ' + c + '/' + a.length + ' mục.'; }
+  function demHS() { var g = $('.hs[data-id]'); if (!g) return; var a = $$('input', g), c = a.filter(function (x) { return x.checked; }).length; $('#hs-dem').textContent = 'Đã chuẩn bị ' + c + '/' + a.length + ' mục.'; }
 
   /* ---------- Việc theo chức trách ---------- */
   function veChucTrach(v) {
@@ -171,7 +203,7 @@
     $$('.dh a').forEach(function (a) { var m = a.dataset.t; if ((m === 'chu' && (!trang || trang === 'nghiep-vu')) || m === trang) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (trang === 'quan-tri') { document.title = 'Quản trị – ' + tieuDe; dangVe = khoa; moQuanTri(g, p); return; }
     if (!cungTrang) {
-      if (trang === 'nghiep-vu') { var n = tim1(p[1]); if (n) { g.innerHTML = veNghiepVu(n); document.title = n.ten + ' – Hướng dẫn nghiệp vụ'; demHS(); } else g.innerHTML = khongCo(); }
+      if (trang === 'nghiep-vu') { var n = tim1(p[1]); if (n) { g.innerHTML = veNghiepVu(n); document.title = n.ten + ' – Hướng dẫn nghiệp vụ'; demHS(); if (window.CONG_CU) window.CONG_CU.gan(g, { boDau: boDau, conNgay: conNgay }); } else g.innerHTML = khongCo(); }
       else if (trang === 'chuc-trach') { g.innerHTML = veChucTrach(p[1]); document.title = 'Việc theo chức trách – Hướng dẫn nghiệp vụ'; }
       else if (trang === 'van-ban') { if (p[1]) LOC = { q: '', loai: '', cq: '', nv: '' }; g.innerHTML = veVanBan(); locVB(); document.title = 'Văn bản triển khai – Hướng dẫn nghiệp vụ'; }
       else if (trang === 'tim') { g.innerHTML = veTim(p.slice(1).join('/')); document.title = 'Tìm kiếm – Hướng dẫn nghiệp vụ'; }
@@ -183,7 +215,7 @@
     var dich = trang === 'nghiep-vu' && p[2] ? (/^buoc-\d+$/.test(p[2]) ? $$('.buoc > li')[+p[2].slice(5) - 1] : $('#m-' + CSS.escape(p[2]))) : trang === 'van-ban' && p[1] ? document.getElementById('vb-' + p[1]) : null;
     if (trang === 'van-ban' && p[1] && !dich) { LOC = { q: '', loai: '', cq: '', nv: '' }; g.innerHTML = veVanBan(); locVB(); dich = document.getElementById('vb-' + p[1]); }
     if (giuCho) window.scrollTo(0, y);
-    else if (dich) cuonToi(dich);
+    else if (dich) { var hop = dich.closest('details'); if (hop) hop.open = true; cuonToi(dich); }
     else { window.scrollTo(0, 0); var h1 = $('h1', g); if (trang === 'tim' && !p[1]) $('#q-chinh').focus(); else if (h1 && !dau) h1.focus({ preventScroll: true }); }
     theoDoiMuc();
   }
@@ -203,7 +235,10 @@
     if (!phan.length) return;
     var dang = phan[0], cuoi = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
     phan.forEach(function (s) { if (cuoi || s.getBoundingClientRect().top <= window.innerHeight * .3) dang = s; });
-    $$('.muc a[data-muc]').forEach(function (a) { a.classList.toggle('dang', 'm-' + a.dataset.muc === dang.id); });
+    $$('.muc a[data-muc]').forEach(function (a) {
+      var d = 'm-' + a.dataset.muc === dang.id, cu = a.classList.contains('dang'); a.classList.toggle('dang', d);
+      if (d && !cu) a.parentNode.scrollLeft = a.offsetLeft - a.parentNode.offsetLeft - 40;
+    });
   }
   window.addEventListener('scroll', function () { if (choVe || !phan.length) return; choVe = true; requestAnimationFrame(function () { choVe = false; danhDauMuc(); }); }, { passive: true });
   /* ---------- Thông báo nhỏ, hộp hỏi ---------- */
@@ -226,7 +261,7 @@
     if (t.closest && t.closest('#loc')) { LOC = { q: $('#l-q').value, loai: $('#l-loai').value, cq: $('#l-cq').value, nv: $('#l-nv').value }; locVB(); }
   });
   document.addEventListener('change', function (e) {
-    var g = e.target.closest && e.target.closest('.hs'); if (!g) return;
+    var g = e.target.closest && e.target.closest('.hs[data-id]'); if (!g) return;
     try { localStorage.setItem('hdnv_hs_' + g.dataset.id, JSON.stringify($$('input:checked', g).map(function (x) { return x.value; }))); } catch (x) { /* trình duyệt chặn lưu */ }
     demHS();
   });
@@ -240,7 +275,7 @@
   document.addEventListener('focusin', function (e) { var o = $('#kq-nhanh'); if (!o) return; if (!e.target.closest('.tim-hop')) o.hidden = true; else if (e.target.id === 'q-chinh' && o.innerHTML && boDau(e.target.value).trim().length > 1) o.hidden = false; });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#kq-nhanh')) $('#kq-nhanh').hidden = true; });
   window.addEventListener('hashchange', function () { ve(); });
-  window.addEventListener('beforeprint', function () { $$('details').forEach(function (d) { d.open = true; }); });
+  window.addEventListener('beforeprint', function () { $$('.hd:not(.mo-ds) > details').forEach(function (d) { d.open = true; }); });
 
   var CO = ['', 'lon', 'rat-lon'];
   function datCo(c) { document.documentElement.dataset.co = c; try { localStorage.setItem('hdnv_co', c); } catch (e) { /* bỏ qua */ } }
