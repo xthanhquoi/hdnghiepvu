@@ -44,7 +44,7 @@ Các giá trị này không phải mật khẩu. Dữ liệu được bảo vệ
 ## F. Nạp nội dung lần đầu
 
 1. Mở trang, bấm **Quản trị** ở chân trang, đăng nhập bằng tài khoản ở bước C.
-2. Mục **Dữ liệu** > **Nạp nội dung ban đầu**: đưa 10 nghiệp vụ và 29 văn bản vào cơ sở dữ liệu.
+2. Mục **Dữ liệu** > **Nạp nội dung ban đầu**: đưa nội dung đi kèm trang vào cơ sở dữ liệu.
 3. Mở trang ở cửa sổ ẩn danh để kiểm tra: chân trang ghi giờ cập nhật là đã đọc từ cơ sở dữ liệu.
 
 ## Kiểm tra bảo mật sau khi đăng

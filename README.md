@@ -4,7 +4,7 @@ Trang hướng dẫn nghiệp vụ của Đảng bộ xã Thạnh Quới, thành
 
 ## Nội dung
 
-- 10 nghiệp vụ triển khai từ ngày 01/01/2026. Mỗi nghiệp vụ có các bước, người thực hiện, hồ sơ, mốc thời gian, lưu ý, hỏi đáp và văn bản căn cứ.
+- Các nghiệp vụ triển khai từ ngày 01/01/2026, bổ sung khi có văn bản mới. Mỗi nghiệp vụ có các bước, người thực hiện, hồ sơ, mốc thời gian, lưu ý, hỏi đáp và văn bản căn cứ.
 - Xem việc theo chức trách, tra cứu văn bản triển khai, tìm kiếm có dấu hoặc không dấu.
 - Mục Quản trị: soạn, đăng, gỡ xuống bản nháp, sao lưu, nhật ký; phân quyền quản trị và biên tập.
 
